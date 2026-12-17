@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Ambientes virtuais e ferramentas
+.venv/
+venv/
+env/
+ENV/
+.python-version
+
+# Variáveis e credenciais locais
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# Dados gerados pelo SiloTG
+SiloTG-Download/
+Downloads/
+logs/
+*.log
+*.part
+
+# Testes, cobertura e cache
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+# Editores e sistema operacional
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
