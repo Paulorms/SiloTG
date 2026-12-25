@@ -31,7 +31,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
 
-##Instalação Windows
+## Instalação Windows
 
 ```bash
 winget install Python.Python.3.14
