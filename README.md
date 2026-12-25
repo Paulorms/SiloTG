@@ -23,13 +23,24 @@ O SiloTG lê o histórico de um canal ao qual sua conta tem acesso, identifica c
 
 `cryptg` acelera muito os downloads e vem no `requirements.txt`. O `api_hash` e o arquivo `.session` dão acesso à sua conta: não os compartilhe nem os versione.
 
-## Instalação
+## Instalação Linux
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
 ```
+
+##Instalação Windows
+
+```bash
+winget install Python.Python.3.14
+python -m venv .venv
+.venv/bin/activate   
+python -m pip install -r requirements.txt
+```
+
+Se a ativação der erro de "execução de scripts desabilitada", rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez e ative de novo.
 
 Ative o `.venv` sempre que abrir um novo terminal. No Debian/Ubuntu, se faltar o `venv`: `sudo apt install python3-venv`. Não use `sudo pip`.
 
