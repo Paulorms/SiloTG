@@ -1,25 +1,17 @@
 #!/usr/bin/env python3
-"""
-SiloTG - Backup e arquivamento de canais do Telegram.
+"""SiloTG - Backup e arquivamento de canais do Telegram."""
 
-Baixa mensagens e mídias de um canal, organiza tudo em pastas por categoria
-(a partir das hashtags e dos "índices" publicados no próprio canal) e permite
-retomar backups interrompidos.
-
-Exemplos:
-    python3 silotg.py @meucanal
-    python3 silotg.py https://t.me/meucanal --hashtag F1 F2
-    python3 silotg.py @meucanal --sem-midia
-    python3 silotg.py @meucanal --max-mb 500 -o ~/Backups
-
-Requer autorização para acessar o canal. Uso pessoal e conteúdo autorizado.
-"""
-
-from silotg_core.app import SiloTGApp
+import sys
 
 
 def main() -> None:
-    SiloTGApp().executar()
+    # Sem argumentos: abre a interface gráfica. Com argumentos: mantém a CLI.
+    if len(sys.argv) == 1:
+        from silotg_core.interface.gui import iniciar_gui
+        iniciar_gui()
+    else:
+        from silotg_core.app import SiloTGApp
+        SiloTGApp().executar()
 
 
 if __name__ == "__main__":

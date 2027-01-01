@@ -20,3 +20,4 @@ class Config:
     tentativas: int
     numerar: bool               # 01_introducao (True) ou introducao (False)
     paralelo: int               # downloads simultâneos
+    manter_sessao: bool = True  # False: sessão só em memória

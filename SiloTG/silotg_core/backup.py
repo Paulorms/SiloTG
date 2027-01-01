@@ -5,11 +5,13 @@ from __future__ import annotations
 import asyncio
 from collections import Counter
 from datetime import datetime
+from typing import Callable
 
 from telethon import TelegramClient
 
 from .arquivador import ArquivadorMensagens
 from .armazenamento import ArmazenamentoJson
+from .autenticacao import Solicitar, autenticar
 from .categorias import Classificador, MapaCategorias
 from .config import Config
 from .escaneador import EscaneadorHistorico
@@ -24,10 +26,20 @@ from .trabalhador import Trabalhador
 
 
 class BackupCanal:
-    def __init__(self, cfg: Config, painel: Progresso | None = None):
+    def __init__(
+        self,
+        cfg: Config,
+        painel: Progresso | None = None,
+        solicitar_entrada: Solicitar | None = None,
+        ao_autenticar: Callable[[], None] | None = None,
+    ):
         self.cfg = cfg
         self.painel = painel or Painel()
-        self.client = TelegramClient(cfg.sessao, cfg.api_id, cfg.api_hash)
+        self.solicitar_entrada = solicitar_entrada
+        self.ao_autenticar = ao_autenticar
+        # Sem "manter sessão", a chave fica só na memória (nada vai para o disco).
+        sessao = cfg.sessao if cfg.manter_sessao else None
+        self.client = TelegramClient(sessao, cfg.api_id, cfg.api_hash)
         self.contagem: Counter = Counter()
         self.categorias: Counter = Counter()
 
@@ -58,18 +70,40 @@ class BackupCanal:
             await self._baixar_tudo(entidade, classificador, total)
 
         finally:
-            await self.client.disconnect()
+            await self._desconectar()
 
             if resolvido:
                 RelatorioBackup(nome_canal, cfg.saida, cfg.hashtags, inicio,
                                 self.contagem, self.categorias).finalizar()
 
     async def _conectar(self) -> None:
-        if self.cfg.telefone:
-            await self.client.start(phone=self.cfg.telefone)
+        # CLI mantém o fluxo nativo do Telethon. Na GUI, cada etapa é apresentada
+        # em uma janela Tkinter, nunca em um prompt no terminal.
+        if self.solicitar_entrada is None:
+            if self.cfg.telefone:
+                await self.client.start(phone=self.cfg.telefone)
+            else:
+                await self.client.start()
         else:
-            await self.client.start()
-        ArquivoSessao.proteger(self.cfg.sessao)
+            await self.client.connect()
+            await autenticar(self.client, self.solicitar_entrada, self.cfg.telefone)
+
+        if self.cfg.manter_sessao:
+            ArquivoSessao.proteger(self.cfg.sessao)
+        if self.ao_autenticar:
+            self.ao_autenticar()
+
+    async def _desconectar(self) -> None:
+        try:
+            # Sessão temporária é encerrada no servidor, para não sobrar um
+            # "dispositivo conectado" a cada execução.
+            if not self.cfg.manter_sessao and await self.client.is_user_authorized():
+                await asyncio.wait_for(self.client.log_out(), 10)
+        except Exception:
+            self.painel.log("Aviso: não foi possível encerrar a sessão temporária no "
+                            "Telegram. Confira em Configurações > Dispositivos.")
+        finally:
+            await self.client.disconnect()
 
     async def _preparar(self, entidade) -> tuple[Classificador, int]:
         """1ª passada: escaneia o histórico e monta o classificador."""
