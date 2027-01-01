@@ -6,6 +6,7 @@ O SiloTG lê o histórico de um canal ao qual sua conta tem acesso, identifica c
 
 ## Recursos
 
+- Interface gráfica com login pelo Telegram, botão para parar e retomar downloads e gestão de credenciais e sessão.
 - Mensagens em JSON individuais e mídias (fotos, vídeos, áudios, voz, documentos).
 - Categorias identificadas pelos índices e hashtags do próprio canal, com filtro opcional por hashtag.
 - Canais públicos (`@usuario`, `t.me/usuario`) e privados (`t.me/+CODIGO`, desde que sua conta já participe).
@@ -17,39 +18,52 @@ O SiloTG lê o histórico de um canal ao qual sua conta tem acesso, identifica c
 
 ## Requisitos
 
-- Python 3.10 ou superior (Linux, macOS ou Windows).
+- Python 3.10 ou superior com Tkinter.
+- Linux ou Windows.
 - Conta do Telegram com acesso ao canal.
 - `API ID` e `API hash` de [my.telegram.org](https://my.telegram.org) → **API development tools**.
 
-`cryptg` acelera muito os downloads e vem no `requirements.txt`. O `api_hash` e o arquivo `.session` dão acesso à sua conta: não os compartilhe nem os versione.
+No Windows, instale o Python pelo [python.org](https://www.python.org/downloads/) marcando **tcl/tk and IDLE** e **Add python.exe to PATH**. No Debian/Ubuntu: `sudo apt install python3-tk python3-venv`.
 
-## Instalação Linux
+## Como iniciar
+
+| Sistema | Abrir o programa | Criar atalho com ícone |
+|---|---|---|
+| Windows | dois cliques em `iniciar.bat` | dois cliques em `instalar-atalho.bat` |
+| Linux | `bash iniciar.sh` | `bash instalar-atalho.sh` |
+
+Os scripts criam a `.venv`, instalam as dependências (`requirements.txt`) quando necessário e abrem a interface. A primeira execução precisa de internet. O atalho aponta para a pasta atual; se movê-la, instale o atalho novamente.
+
+## Interface gráfica
+
+1. Informe o API ID, o API HASH, o telefone (formato internacional, ex.: `+5511999999999`) e o canal.
+2. Escolha a pasta de destino e as opções de download.
+3. Clique em **Iniciar backup**. O telefone, o código de login e a senha de duas etapas são pedidos em diálogos.
+
+| Opção ou botão | Efeito |
+|---|---|
+| Salvar credenciais | Guarda API ID, API HASH e telefone em `~/.config/silotg/config.json`. Desmarcar apaga na hora. |
+| Manter sessão do Telegram | Guarda o login em `~/.local/share/silotg/`. Desmarcar encerra e apaga a sessão; o login vale só durante cada download. |
+| Limpar sessão | Encerra e apaga a sessão (inclusive `silotg.session` da pasta do projeto, usada pelo terminal). Mantém as credenciais. |
+| Apagar todos os dados | Apaga credenciais e sessão, após confirmação. Mantém configurações gerais e arquivos baixados. |
+| Parar download | Cancela com segurança e preserva os `.part`. Inicie o mesmo backup para retomar. |
+
+### Dados e segurança
+
+| Dado | Local (dentro da pasta do usuário) |
+|---|---|
+| Configurações e credenciais | `.config/silotg/config.json` |
+| Sessão do Telegram | `.local/share/silotg/silotg.session` |
+
+Esses arquivos **não são criptografados**. No Linux recebem permissão `0600`; no Windows a proteção depende das permissões da sua pasta de usuário. Quem copiar o `.session` pode acessar sua conta: não o compartilhe nem o versione. Em caso de suspeita, encerre a sessão no Telegram em **Configurações > Dispositivos**. A senha 2FA e o código de login nunca são gravados.
+
+## Uso pelo terminal (opcional)
+
+Informando argumentos, o programa roda sem interface gráfica e pede o login no próprio terminal. Ative a `.venv` antes (`source .venv/bin/activate` no Linux, `.venv\Scripts\activate` no Windows):
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate        
-python -m pip install -r requirements.txt
-```
-
-## Instalação Windows
-
-```bash
-winget install Python.Python.3.14
-python -m venv .venv
-.venv/bin/activate   
-python -m pip install -r requirements.txt
-```
-
-Se a ativação der erro de "execução de scripts desabilitada", rode `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` uma vez e ative de novo.
-
-Ative o `.venv` sempre que abrir um novo terminal. No Debian/Ubuntu, se faltar o `venv`: `sudo apt install python3-venv`. Não use `sudo pip`.
-
-## Uso
-
-```bash
-python silotg.py                       # modo interativo
-python silotg.py @canal                # canal público
-python silotg.py "https://t.me/+CODIGO"  # canal privado (aspas por causa do +)
+python silotg.py @canal
+python silotg.py "https://t.me/+CODIGO"   # canal privado
 ```
 
 | Opção | Descrição |
@@ -66,14 +80,9 @@ python silotg.py "https://t.me/+CODIGO"  # canal privado (aspas por causa do +)
 | `--api-id`, `--api-hash`, `--telefone` | Credenciais; também aceitam `TELEGRAM_API_ID`, `TELEGRAM_API_HASH`, `TELEGRAM_PHONE`. |
 | `--version` | Exibe a versão. |
 
-Na primeira execução o Telegram pode pedir telefone, código de login e senha de duas etapas.
-
-- **Telefone:** informe o número completo, com código do país e DDD, no formato internacional (ex.: `+5511999999999` para o Brasil).
-- **API hash:** ao digitar no terminal, o texto fica oculto (nada aparece enquanto você digita ou cola). É normal; basta colar e pressionar Enter.
-
 ### Canais privados
 
-Links `t.me/+CODIGO` só funcionam se a conta usada no SiloTG **já participa** do canal. Entre pelo app do Telegram, com a mesma conta, e rode o comando de novo. O SiloTG não entra em canais automaticamente.
+Links `t.me/+CODIGO` só funcionam se a conta usada no SiloTG **já participa** do canal. Entre pelo app do Telegram, com a mesma conta, e tente novamente. O SiloTG não entra em canais automaticamente.
 
 ## Estrutura de saída
 
@@ -94,35 +103,24 @@ As pastas de categoria **não são fixas**: o nome vem das mensagens de índice 
 
 ## Retomar um backup
 
-Rode o mesmo comando, com a mesma pasta de saída e a mesma sessão. Mensagens e mídias concluídas são ignoradas, e downloads interrompidos continuam do `.part` (não o apague). Mudar filtros ou opções entre execuções altera o que será processado.
+Inicie o mesmo canal com a mesma pasta de destino. Itens concluídos são ignorados e downloads interrompidos continuam do `.part` (não o apague).
 
-## Estrutura do código
+## Desenvolvimento
 
-```text
-silotg.py              # ponto de entrada
-silotg_core/           # lógica, uma classe por responsabilidade
-├── backup.py             # BackupCanal (orquestrador)
-├── resolvedor.py         # ResolvedorCanal (@user, link, convite)
-├── escaneador.py         # EscaneadorHistorico
-├── categorias.py         # MapaCategorias, NomePasta, Classificador
-├── midia.py              # Midia, BaixadorMidia
-├── arquivador.py         # ArquivadorMensagens
-├── trabalhador.py        # Trabalhador (fila paralela)
-├── relatorio.py          # RelatorioBackup
-└── interface/            # terminal: Painel, Banner, LinhaDeComando
-tests/                    # testes unitários (sem rede)
+A organização do código está em [ESTRUTURA.md](ESTRUTURA.md). Testes (sem rede; os da interface são ignorados se não houver tela):
+
+```bash
+python -m unittest discover -s . -t .
 ```
-
-Testes: `python -m unittest discover -s . -t .`
 
 ## Solução de problemas
 
-- **`No module named 'telethon'`** ou **`externally-managed-environment`**: ative o `.venv` e rode `pip install -r requirements.txt`.
+- **`No module named 'telethon'`** ou **`externally-managed-environment`**: use o `iniciar.bat` ou o `iniciar.sh`, que instalam as dependências.
 - **Downloads lentos**: confira, nesta ordem:
   1. **`cryptg`**: sem ele a descriptografia é muito lenta. Se aparecer o `AVISO` ao iniciar, ou `pip show cryptg` não retornar nada, rode `pip install cryptg` com o `.venv` ativo.
   2. **Limite do Telegram**: o servidor pode limitar a velocidade de arquivos grandes, principalmente em contas sem Premium. Não há como contornar pelo programa.
   3. **Rede**: VPN, Wi-Fi fraco ou limitação do provedor. Teste sem VPN e, se possível, com cabo.
-  4. **`--paralelo` alto demais**: mais downloads simultâneos nem sempre aumentam a velocidade total e podem provocar esperas (`FloodWait`). Compare com `--paralelo 3` ou `4`.
+  4. **Downloads simultâneos demais** (`--paralelo`): mais downloads simultâneos nem sempre aumentam a velocidade total e podem provocar esperas (`FloodWait`). Compare com `--paralelo 3` ou `4`.
 - **`Cannot find any entity` / erro de convite**: veja *Canais privados*.
 - **Execução interrompida**: rode o mesmo comando para continuar.
 
