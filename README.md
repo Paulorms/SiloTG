@@ -4,6 +4,9 @@ Backup e organização local de mensagens e mídias de canais do Telegram.
 
 O SiloTG lê o histórico de um canal ao qual sua conta tem acesso, identifica categorias por hashtags e mensagens de índice, e salva as mensagens em JSON e as mídias em pastas organizadas.
 
+<img width="1920" height="1048" alt="Captura de tela de 2027-01-01 18-48-46" src="https://github.com/user-attachments/assets/6ba0d5b8-878c-4ac8-9d23-5bfb447488a1" />
+
+
 ## Recursos
 
 - Interface gráfica com login pelo Telegram, botão para parar e retomar downloads e gestão de credenciais e sessão.
